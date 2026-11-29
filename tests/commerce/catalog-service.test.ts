@@ -62,6 +62,52 @@ describe('Shopify catalog service', () => {
     expect(product.variants[0]).toMatchObject({ id: 'gid://shopify/ProductVariant/1' });
   });
 
+  it('maps product search results and preserves pagination', async () => {
+    const request = vi.fn().mockResolvedValue({
+      search: {
+        nodes: [productNode],
+        pageInfo: { hasNextPage: true, endCursor: 'next-page' },
+      },
+    });
+    const service = createCatalogService({ request });
+
+    const result = await service.search('detour', 'cursor-1');
+
+    expect(request).toHaveBeenCalledWith(expect.stringContaining('query Search'), {
+      query: 'detour',
+      cursor: 'cursor-1',
+    });
+    expect(result).toMatchObject({
+      pageInfo: { hasNextPage: true, endCursor: 'next-page' },
+      products: [{ handle: 'detour-tee', title: 'Detour Tee' }],
+    });
+  });
+
+  it('maps predictive product and collection results', async () => {
+    const request = vi.fn().mockResolvedValue({
+      predictiveSearch: {
+        products: [productNode],
+        collections: [
+          {
+            id: 'gid://shopify/Collection/2',
+            handle: 'tracksuits',
+            title: 'Tracksuits',
+            image: null,
+          },
+        ],
+      },
+    });
+    const service = createCatalogService({ request });
+
+    const result = await service.predictiveSearch('track');
+
+    expect(request).toHaveBeenCalledWith(expect.stringContaining('query PredictiveSearch'), { query: 'track' });
+    expect(result).toMatchObject({
+      collections: [{ handle: 'tracksuits', title: 'Tracksuits', image: null }],
+      products: [{ handle: 'detour-tee' }],
+    });
+  });
+
   it('does not turn an unknown collection into a fake empty collection', async () => {
     const service = createCatalogService({ request: vi.fn().mockResolvedValue({ collection: null }) });
 

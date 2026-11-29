@@ -18,11 +18,20 @@ function hrefFor(target: HomeTarget) {
 }
 
 export default function HomeScreen() {
-  const hero = homeModules[0]!;
-  const modules = homeModules.slice(1);
   const newArrivals = useCollection('new-arrivals');
   const uniform = useCollection('tracksuits');
   const objects = useCollection('accessories');
+  const hero = homeModules[0];
+
+  if (!hero) {
+    return (
+      <View style={styles.screen}>
+        <AppHeader />
+      </View>
+    );
+  }
+
+  const modules = homeModules.slice(1);
   const heroImage = newArrivals.data?.products[0]?.featuredImage;
 
   return (

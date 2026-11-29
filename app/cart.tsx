@@ -1,12 +1,13 @@
 import { useShopifyCheckoutSheet } from '@shopify/checkout-sheet-kit';
+import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { Image } from 'expo-image';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/src/components/AppButton';
 import { AppHeader } from '@/src/components/AppHeader';
 import { ScreenState } from '@/src/components/ScreenState';
+import { handleCheckoutCompleted } from '@/src/commerce/cart/checkout';
 import { colors, layout, spacing, typography } from '@/src/design/tokens';
 import { useCartMutations } from '@/src/hooks/useCart';
 import { formatMoney } from '@/src/lib/money';
@@ -27,9 +28,11 @@ export default function CartScreen() {
 
   useEffect(() => {
     const completed = checkout.addEventListener('completed', () => {
-      clearCart();
-      router.dismissAll();
-      router.replace('/');
+      handleCheckoutCompleted({
+        clearCart,
+        dismissAll: () => router.dismissAll(),
+        navigateHome: () => router.replace('/'),
+      });
     });
     return () => completed?.remove();
   }, [checkout, clearCart]);

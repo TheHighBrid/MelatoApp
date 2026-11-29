@@ -23,6 +23,7 @@ describe('Shopify Storefront client', () => {
           'X-Shopify-Storefront-Access-Token': 'public-token',
         }),
         method: 'POST',
+        signal: expect.any(AbortSignal),
       }),
     );
   });
@@ -38,5 +39,28 @@ describe('Shopify Storefront client', () => {
     });
 
     await expect(client.request('query { shop { name } }')).rejects.toThrow('Unavailable');
+  });
+
+  it('aborts a Storefront request when its timeout expires', async () => {
+    const fetcher = vi.fn((
+      _input: Parameters<typeof fetch>[0],
+      init?: Parameters<typeof fetch>[1],
+    ) => new Promise<Response>((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => {
+        const error = new Error('Aborted');
+        error.name = 'AbortError';
+        reject(error);
+      }, { once: true });
+    })) as unknown as typeof fetch;
+
+    const client = createStorefrontClient({
+      fetcher,
+      requestTimeoutMs: 5,
+      shopDomain: 'melato.ca',
+    });
+
+    await expect(client.request('query { shop { name } }')).rejects.toThrow(
+      'Shopify request timed out after 5 ms.',
+    );
   });
 });

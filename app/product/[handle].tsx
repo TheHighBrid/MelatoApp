@@ -86,7 +86,9 @@ export default function ProductDetailScreen() {
                       accessibilityRole="button"
                       accessibilityState={{ disabled: !variant.availableForSale, selected }}
                       disabled={!variant.availableForSale}
-                      onPress={() => setSelectedVariantId(variant.id)}
+                      onPress={() => {
+                        setSelectedVariantId(variant.id);
+                      }}
                       style={[styles.variant, selected && styles.variantSelected, !variant.availableForSale && styles.variantUnavailable]}
                     >
                       <Text style={[styles.variantText, !variant.availableForSale && styles.variantTextUnavailable]}>{variant.title}</Text>
